@@ -7,4 +7,5 @@ export class Task {
   status: TaskStatus;
   createdAt: Date;
   createdBy?: string;
+
 }

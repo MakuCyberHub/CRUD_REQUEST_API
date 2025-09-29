@@ -326,12 +326,14 @@ export class TaskService {
     );
   }
 
-  deleteTaskById(id: number) {
+  deleteTaskById(id: number): ApiResponse<TaskDto>{
     const task = tasks.find((task) => task.id == id);
     if (!task)
       throw new NotFoundException(`Task with this ${id} number does not exist`);
     tasks = tasks.filter((task) => task.id != id);
-    return `Task with ID Number ${id} is deleted successfully`;
+    return ApiResponse.success(`Task with id ${task.id} deleted successfully`,this.toDto(task)
+    );
+
   }
 
   findAllTasks(): Task[] {
@@ -343,7 +345,7 @@ export class TaskService {
     if (!task)
       throw new NotFoundException(`Task with this ${id} number does not exist`);
 
-    return ApiResponse.success(this.toDto(task));
+    return ApiResponse.success(`Task with id ${task.id} have been successfull filtered`,this.toDto(task));
   }
   create(createTaskRequest: CreateTaskRequest): Task[] {
     // TODO: Find the task with the request name, if exists return conflict

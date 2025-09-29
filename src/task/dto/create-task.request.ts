@@ -17,4 +17,12 @@ export class CreateTaskRequest {
   description: string;
  // status: TaskStatus;
   //createdAt: Date;
+  
+  constructor(partial: Partial<CreateTaskRequest>) {
+    Object.entries(partial).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && key in this) {
+        this[key] = value;
+      }
+    });
+  }
 }

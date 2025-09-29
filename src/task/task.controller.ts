@@ -18,6 +18,7 @@ import { TaskDto } from './dto/task.dto';
 import { Task } from './dto/task';
 import { ApiResponse } from 'src/common/response';
 
+
 @Controller('task')
 export class TaskController {
   constructor(private readonly taskService: TaskService) {}
@@ -63,7 +64,8 @@ export class TaskController {
     return this.taskService.updateTaskByName(taskName, updateTaskRequest);
   }
   @Delete(':taskId')
-  deleteTask(@Param('taskId') id: number) {
+  deleteTask(@Param('taskId') id: number): ApiResponse<TaskDto> {
+
     return this.taskService.deleteTaskById(id);
   }
 }

@@ -4,8 +4,14 @@ import { Task } from './task';
 
 export class TaskDto {
   @ApiProperty({
+    description: 'Delete task response',
+    example: 'Task with ID Number 1 is deleted successfully',
+  })
+  message: string;
+
+  @ApiProperty({
     description: 'The ID of the task',
-    example: 1,
+    example: 1
   })
   id: number;
 
