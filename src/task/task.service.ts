@@ -326,14 +326,15 @@ export class TaskService {
     );
   }
 
-  deleteTaskById(id: number): ApiResponse<TaskDto>{
+  deleteTaskById(id: number): ApiResponse<TaskDto> {
     const task = tasks.find((task) => task.id == id);
     if (!task)
       throw new NotFoundException(`Task with this ${id} number does not exist`);
     tasks = tasks.filter((task) => task.id != id);
-    return ApiResponse.success(`Task with id ${task.id} deleted successfully`,this.toDto(task)
+    return ApiResponse.success(
+      `Task with id ${task.id} deleted successfully`,
+      this.toDto(task),
     );
-
   }
 
   findAllTasks(): Task[] {
@@ -345,14 +346,25 @@ export class TaskService {
     if (!task)
       throw new NotFoundException(`Task with this ${id} number does not exist`);
 
-    return ApiResponse.success(`Task with id ${task.id} have been successfull filtered`,this.toDto(task));
+    return ApiResponse.success(
+      `Task with id ${task.id} have been successfull filtered`,
+      this.toDto(task),
+    );
   }
+
   create(createTaskRequest: CreateTaskRequest): Task[] {
     // TODO: Find the task with the request name, if exists return conflict
     const taskExists = tasks.find(
       (task) =>
         task.name.toLowerCase() === createTaskRequest.name.toLowerCase(),
     );
+
+    for (let i = 0; i < tasks.length; i++) {
+      // O(n)
+      if (tasks[i].name === createTaskRequest.name) {
+        throw new ConflictException('Task with this name exists');
+      }
+    }
 
     if (taskExists) throw new ConflictException('Task with this name exists');
 
