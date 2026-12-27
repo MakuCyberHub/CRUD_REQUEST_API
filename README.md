@@ -25,6 +25,27 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## API documentation
+
+Swagger UI is served at [http://localhost:5000/docs](http://localhost:5000/docs) once the app is running.
+
+- OpenAPI JSON: `http://localhost:5000/docs-json`
+- OpenAPI YAML: `http://localhost:5000/docs-yaml`
+- For `/api/v1/interactions/*` endpoints, click **Authorize** in Swagger UI and enter your `x-api-key` value.
+- Set `PORT` to change the port the app listens on.
+
+## Environment variables
+
+The app loads `.env` from the project root automatically when present. Copy `.env.example` to `.env` and adjust:
+
+| Variable | Description |
+| --- | --- |
+| `PORT` | Port this API listens on (default `5000`). |
+| `MODELS_SERVER` | Base URL of the TTS/STT API that `/api/v1/interactions/*` proxies to, e.g. the AfriLab `tts-stt-api` at `http://localhost:3000`. Required for the interaction endpoints. |
+| `MODELS_API_KEY` | Optional fallback API key used when a request does not send `x-api-key`. A key sent from the client or Swagger UI is forwarded as-is. |
+
+Interaction error responses: `401` when `x-api-key` is missing or rejected by the models server, `404`/`403` for missing or unauthorized interactions, `502` when the models server is unreachable, and `500` if `MODELS_SERVER` is not configured.
+
 ## Project setup
 
 ```bash

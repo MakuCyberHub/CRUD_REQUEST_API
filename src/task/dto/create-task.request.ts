@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { TaskStatus } from '../enums/task-status.enum';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class CreateTaskRequest {
   @ApiProperty({
@@ -7,22 +8,22 @@ export class CreateTaskRequest {
     example: 'Go to the swagger docs page',
     required: true,
   })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'name must be a string' })
+  @IsNotEmpty({ message: 'name cannot be empty' })
+  @MaxLength(100, { message: 'name must be 100 characters or fewer' })
   name: string;
 
   @ApiProperty({
-    description: 'The descripton of the task',
-    example: 'Swagegr page is super intiutive',
+    description: 'The description of the task',
+    example: 'Swagger page is super intuitive',
     required: true,
   })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'description must be a string' })
+  @IsNotEmpty({ message: 'description cannot be empty' })
+  @MaxLength(500, {
+    message: 'description must be 500 characters or fewer',
+  })
   description: string;
- // status: TaskStatus;
-  //createdAt: Date;
-  
-  constructor(partial: Partial<CreateTaskRequest>) {
-    Object.entries(partial).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && key in this) {
-        this[key] = value;
-      }
-    });
-  }
 }

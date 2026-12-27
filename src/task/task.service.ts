@@ -9,8 +9,9 @@ import { PagedApiResponse } from 'src/common/paged-response';
 import { TaskDto } from './dto/task.dto';
 import { Task } from './dto/task';
 import { ApiResponse } from 'src/common/response';
+import { UpdateTaskRequest } from './dto/update-task.request';
 
-let tasks: Task[] = [
+const seedTasks: Task[] = [
   {
     id: 1,
     name: 'task1',
@@ -306,106 +307,138 @@ let tasks: Task[] = [
 
 @Injectable()
 export class TaskService {
+  // Clone the seed data per instance so tests and requests never share state
+  private tasks: Task[] = seedTasks.map((task) => ({
+    ...task,
+    createdAt: new Date(task.createdAt),
+  }));
+
   getTasks(page: number, limit: number): PagedApiResponse<TaskDto> {
-    const startIndex = (page - 1) * limit;
-    const endIndex = page * limit;
+    const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+    const safeLimit =
+      Number.isFinite(limit) && limit > 0
+        ? Math.min(100, Math.floor(limit))
+        : 10;
 
-    const totalItems = tasks.length;
-    const totalPages = Math.ceil(totalItems / limit); // Rounds up 1.0000001 == 2
+    const startIndex = (safePage - 1) * safeLimit;
+    const endIndex = safePage * safeLimit;
 
-    const data: TaskDto[] = tasks
+    const totalItems = this.tasks.length;
+    const totalPages = Math.ceil(totalItems / safeLimit);
+
+    const data: TaskDto[] = this.tasks
       .slice(startIndex, endIndex)
       .map((task) => this.toDto(task));
 
     return PagedApiResponse.success(
       data,
-      page,
-      limit,
+      safePage,
+      safeLimit,
       totalItems,
-      page >= totalPages,
+      safePage >= totalPages,
     );
   }
 
   deleteTaskById(id: number): ApiResponse<TaskDto> {
-    const task = tasks.find((task) => task.id == id);
-    if (!task)
-      throw new NotFoundException(`Task with this ${id} number does not exist`);
-    tasks = tasks.filter((task) => task.id != id);
+    const index = this.tasks.findIndex((task) => task.id === id);
+    if (index === -1)
+      throw new NotFoundException(`Task with id ${id} does not exist`);
+
+    const [deletedTask] = this.tasks.splice(index, 1);
     return ApiResponse.success(
-      `Task with id ${task.id} deleted successfully`,
-      this.toDto(task),
+      `Task with id ${deletedTask.id} deleted successfully`,
+      this.toDto(deletedTask),
     );
   }
 
-  findAllTasks(): Task[] {
-    return tasks;
+  findAllTasks(): ApiResponse<TaskDto[]> {
+    return ApiResponse.success(
+      'Tasks fetched successfully',
+      this.tasks.map((task) => this.toDto(task)),
+    );
   }
+
   findTaskById(id: number): ApiResponse<TaskDto> {
-    const task = tasks.find((task) => task.id == id);
+    const task = this.tasks.find((task) => task.id === id);
 
     if (!task)
-      throw new NotFoundException(`Task with this ${id} number does not exist`);
+      throw new NotFoundException(`Task with id ${id} does not exist`);
 
     return ApiResponse.success(
-      `Task with id ${task.id} have been successfull filtered`,
+      `Task with id ${task.id} fetched successfully`,
       this.toDto(task),
     );
   }
 
-  create(createTaskRequest: CreateTaskRequest): Task[] {
-    // TODO: Find the task with the request name, if exists return conflict
-    const taskExists = tasks.find(
-      (task) =>
-        task.name.toLowerCase() === createTaskRequest.name.toLowerCase(),
+  create(createTaskRequest: CreateTaskRequest): ApiResponse<TaskDto> {
+    const name = createTaskRequest.name.trim();
+    const description = createTaskRequest.description.trim();
+
+    const taskExists = this.tasks.some(
+      (task) => task.name.toLowerCase() === name.toLowerCase(),
     );
+    if (taskExists)
+      throw new ConflictException(`Task with name "${name}" already exists`);
 
-    for (let i = 0; i < tasks.length; i++) {
-      // O(n)
-      if (tasks[i].name === createTaskRequest.name) {
-        throw new ConflictException('Task with this name exists');
-      }
-    }
-
-    if (taskExists) throw new ConflictException('Task with this name exists');
-
-    // TODO: Generate the new task ID (numerical ID)
-    let id: number = 0;
-    // Case Two: there is at least one task, ID = LastID + 1
-    if (tasks.length > 0) {
-      const lastTask = tasks[tasks.length - 1];
-      id = lastTask.id + 1;
-    }
-    // Case One: there is no task, ID = 1
-    else if (tasks.length === 0) id = 1;
-    // const id = tasks.length > 0 ? (tasks[tasks.length - 1]).id + 1 : 1;
+    const id =
+      this.tasks.reduce((maxId, task) => Math.max(maxId, task.id), 0) + 1;
 
     const newTask: Task = {
       id,
-      ...createTaskRequest,
-      createdAt: new Date(),
+      name,
+      description,
       status: TaskStatus.PENDING,
+      createdAt: new Date(),
     };
 
-    tasks.push(newTask);
+    this.tasks.push(newTask);
 
-    return tasks;
+    return ApiResponse.created(
+      `Task with id ${newTask.id} created successfully`,
+      this.toDto(newTask),
+    );
   }
-  updateTaskByName(name: string, updatedTask: CreateTaskRequest) {
-    const task = tasks.find((task) => task.name == name);
-    if (!task)
-      throw new NotFoundException('Task with this name does not exist');
-    const updatedDesc = updatedTask.description
-      ? updatedTask.description
-      : task.description;
-    const UpdatedTask = {
+
+  updateTaskByName(
+    name: string,
+    updatedTask: UpdateTaskRequest,
+  ): ApiResponse<TaskDto> {
+    const index = this.tasks.findIndex((task) => task.name === name);
+    if (index === -1)
+      throw new NotFoundException(`Task with name "${name}" does not exist`);
+
+    const task = this.tasks[index];
+    const nextName =
+      updatedTask.name !== undefined ? updatedTask.name.trim() : task.name;
+    const nextDescription =
+      updatedTask.description !== undefined
+        ? updatedTask.description.trim()
+        : task.description;
+
+    const duplicateName = this.tasks.some(
+      (other, otherIndex) =>
+        otherIndex !== index &&
+        other.name.toLowerCase() === nextName.toLowerCase(),
+    );
+    if (duplicateName)
+      throw new ConflictException(
+        `Task with name "${nextName}" already exists`,
+      );
+
+    const updated: Task = {
       ...task,
-      description: updatedDesc,
+      name: nextName,
+      description: nextDescription,
+      status: updatedTask.status ?? task.status,
     };
-    tasks = tasks.filter((task) => task.name != name);
 
-    tasks.push(UpdatedTask);
+    // Replace in place so the task keeps its original position in the list
+    this.tasks[index] = updated;
 
-    return UpdatedTask;
+    return ApiResponse.success(
+      `Task with id ${updated.id} updated successfully`,
+      this.toDto(updated),
+    );
   }
 
   toDto(task: Task): TaskDto {

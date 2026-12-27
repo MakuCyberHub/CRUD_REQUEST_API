@@ -1,5 +1,4 @@
 import { HttpStatus } from '@nestjs/common';
-import { TaskDto } from 'src/task/dto/task.dto';
 
 export class ApiResponse<T> {
   success: boolean;
@@ -8,7 +7,13 @@ export class ApiResponse<T> {
   statusCode: number;
   data?: T;
 
-  constructor(success: boolean, status: string, message: string, statusCode: number, data?: T) {
+  constructor(
+    success: boolean,
+    status: string,
+    message: string,
+    statusCode: number,
+    data?: T,
+  ) {
     this.success = success;
     this.status = status;
     this.message = message;
@@ -18,5 +23,15 @@ export class ApiResponse<T> {
 
   static success<T>(message: string, data: T) {
     return new ApiResponse<T>(true, 'success', message, HttpStatus.OK, data);
+  }
+
+  static created<T>(message: string, data: T) {
+    return new ApiResponse<T>(
+      true,
+      'success',
+      message,
+      HttpStatus.CREATED,
+      data,
+    );
   }
 }

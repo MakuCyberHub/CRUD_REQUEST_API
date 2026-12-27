@@ -4,14 +4,8 @@ import { Task } from './task';
 
 export class TaskDto {
   @ApiProperty({
-    description: 'Delete task response',
-    example: 'Task with ID Number 1 is deleted successfully',
-  })
-  message: string;
-
-  @ApiProperty({
-    description: 'The ID of the task',
-    example: 1
+    description: 'The unique ID of the task',
+    example: 1,
   })
   id: number;
 
@@ -22,20 +16,23 @@ export class TaskDto {
   name: string;
 
   @ApiProperty({
-    description: 'The descripton of the task',
-    example: 'Swagegr page is super intiutive',
+    description: 'The description of the task',
+    example: 'Swagger page is super intuitive',
   })
   description: string;
 
   @ApiProperty({
     description: 'The status of the task',
+    enum: TaskStatus,
     example: TaskStatus.PENDING,
   })
   status: TaskStatus;
 
   @ApiProperty({
     description: 'The creation date of the task',
-    example: new Date(),
+    example: '2026-01-20T10:00:00.000Z',
+    type: String,
+    format: 'date-time',
   })
   createdAt: Date;
 
